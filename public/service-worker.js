@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guilgal-tabernacle-v6';
+const CACHE_NAME = 'guilgal-tabernacle-v7';
 
 const BROCHURE_YEARS = [
   '1947', '1948', '1949', '1950', '1951', '1952', '1953',
@@ -17,7 +17,7 @@ const ASSETS_TO_CACHE = [
   '/data/bible_lsg1910.json',
   '/data/brochures_catalog.json',
   '/data/hymns_goshen.json',
-  ...BROCHURE_YEARS.map((y) => `/data/brochures/${y}.json`)
+  ...BROCHURE_YEARS.map((y) => `/data/brochures/${y}.json.gz`)
 ];
 
 self.addEventListener('install', (event) => {

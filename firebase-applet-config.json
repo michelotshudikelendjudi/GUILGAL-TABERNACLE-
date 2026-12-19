@@ -3,6 +3,7 @@
   "appId": "1:196485602932:web:98b02d12f4d19c9536fb21",
   "apiKey": "AIzaSyCvafXJARhxeaT4VCfubnH2sboioAde2zs",
   "authDomain": "substantial-classifier-8mbw7.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-guilgaltabernacl-5ea6f4a0-8898-40bb-869e-52faa0bd8a68",
   "storageBucket": "substantial-classifier-8mbw7.firebasestorage.app",
   "messagingSenderId": "196485602932",
   "measurementId": "",

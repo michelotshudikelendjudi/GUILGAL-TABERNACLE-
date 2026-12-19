@@ -1,0 +1,73 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app & sync iOS project
+        run: |
+          npm run build
+          npx cap sync ios
+
+      - name: Build unsigned iOS archive (IPA)
+        working-directory: ios/App
+        run: |
+          xcodebuild \
+            -workspace App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -archivePath "${RUNNER_TEMP}/App.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            archive
+
+      - name: Package IPA file
+        run: |
+          mkdir -p artifacts "${RUNNER_TEMP}/ipa/Payload"
+          cp -R "${RUNNER_TEMP}/App.xcarchive/Products/Applications/App.app" "${RUNNER_TEMP}/ipa/Payload/"
+          (cd "${RUNNER_TEMP}/ipa" && zip -qry "${GITHUB_WORKSPACE}/artifacts/GUILGAL-TABERNACLE-ios.ipa" Payload)
+          ls -lh artifacts/GUILGAL-TABERNACLE-ios.ipa
+
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GUILGAL-TABERNACLE-iOS
+          path: artifacts/
+          retention-days: 30
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION=$(grep -m1 'MARKETING_VERSION' ios/App/App.xcodeproj/project.pbxproj | sed -E 's/.*= ([0-9.]+);/\1/')
+          echo "name=${VERSION:-1.1.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Attach IPA to public download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: GUILGAL TABERNACLE v${{ steps.version.outputs.name }}
+          make_latest: "true"
+          files: |
+            artifacts/GUILGAL-TABERNACLE-ios.ipa

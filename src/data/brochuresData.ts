@@ -73,14 +73,31 @@ export async function loadBrochuresCatalog(): Promise<BrochureCatalogItem[]> {
   }
 }
 
+async function parseMaybeGzipJson(res: Response): Promise<unknown> {
+  const buf = await res.arrayBuffer();
+  const bytes = new Uint8Array(buf);
+  const isGzip = bytes.length >= 2 && bytes[0] === 0x1f && bytes[1] === 0x8b;
+
+  if (isGzip) {
+    if (typeof DecompressionStream !== 'undefined') {
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+      const text = await new Response(stream).text();
+      return JSON.parse(text);
+    }
+    throw new Error('Decompression gzip non prise en charge sur ce navigateur.');
+  }
+
+  return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+}
+
 export async function loadBrochuresYearData(year: string): Promise<Record<string, string[]>> {
   const cached = yearDataCache.get(year);
   if (cached) return cached;
 
   try {
-    const res = await fetch(`/data/brochures/${encodeURIComponent(year)}.json`);
+    const res = await fetch(`/data/brochures/${encodeURIComponent(year)}.json.gz`);
     if (!res.ok) return {};
-    const data: unknown = await res.json();
+    const data = await parseMaybeGzipJson(res);
     if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
     const map = data as Record<string, string[]>;
     yearDataCache.set(year, map);
