@@ -5,6 +5,9 @@ on:
     branches: [ main, master ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build-android:
     runs-on: ubuntu-latest
@@ -33,12 +36,16 @@ jobs:
           npx cap sync android
 
       - name: Decode release keystore (optional)
-        if: ${{ env.KEYSTORE_BASE64 != '' }}
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
         run: |
-          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
-          echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+            echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+            echo "Release keystore decoded."
+          else
+            echo "No release keystore secret configured; building installable APK and unsigned AAB."
+          fi
 
       - name: Make Gradle wrapper executable
         run: chmod +x android/gradlew
@@ -72,3 +79,24 @@ jobs:
           name: GUILGAL-TABERNACLE-Android
           path: artifacts/
           retention-days: 30
+
+      - name: Read app version
+        id: version
+        run: |
+          VERSION=$(grep -m1 'versionName' android/app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "name=${VERSION:-1.1.0}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish public download release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.version.outputs.name }}
+          name: GUILGAL TABERNACLE v${{ steps.version.outputs.name }}
+          make_latest: "true"
+          body: |
+            Application Android complète **GUILGAL TABERNACLE** (Bible Louis Segond 1910, 868 cantiques et 1 240 brochures intégrés, aucune permission Internet requise).
+
+            - **Installation directe sur téléphone** : télécharger `GUILGAL-TABERNACLE-telephone.apk`
+            - **Publication Play Store** : fichier `GUILGAL-TABERNACLE-playstore.aab`
+          files: |
+            artifacts/GUILGAL-TABERNACLE-telephone.apk
+            artifacts/GUILGAL-TABERNACLE-playstore.aab
