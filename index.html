@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+    <title>GUILGAL TABERNACLE - Bible & Cantiques</title>
+
+    <!-- PWA Manifest & Theme -->
+    <link rel="manifest" href="/manifest.json" />
+    <meta name="theme-color" content="#120B0F" />
+    <meta
+      name="description"
+      content="Application chrétienne comprenant la Sainte Bible (Ancien et Nouveau Testament), les recueils de cantiques (Hosanna, Crois Seulement, Chants & Cantiques), les brochures, favoris, recherche globale et historique."
+    />
+    <meta property="og:title" content="GUILGAL TABERNACLE" />
+    <meta
+      property="og:description"
+      content="Application chrétienne comprenant la Sainte Bible (Ancien et Nouveau Testament), les recueils de cantiques (Hosanna, Crois Seulement, Chants & Cantiques), les brochures, favoris, recherche globale et historique."
+    />
+
+    <!-- Favicon & Icons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
+    <!-- iOS PWA meta tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Guilgal" />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+    <script>
+      var isNativeApp =
+        typeof window.Capacitor !== 'undefined' &&
+        typeof window.Capacitor.isNativePlatform === 'function' &&
+        window.Capacitor.isNativePlatform();
+      if (!isNativeApp && 'serviceWorker' in navigator) {
+        window.addEventListener('load', async function () {
+          try {
+            var res = await fetch('/service-worker.js', {
+              cache: 'no-store',
+              credentials: 'same-origin',
+              redirect: 'manual'
+            });
+            if (res.ok && !res.redirected && res.type !== 'opaqueredirect') {
+              await navigator.serviceWorker.register('/service-worker.js');
+            }
+          } catch (e) {
+            // Skip registration gracefully when hosted behind an auth-redirect preview proxy
+          }
+        });
+      }
+    </script>
+  </body>
+</html>
+

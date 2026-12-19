@@ -1,0 +1,74 @@
+name: Build Android APK & AAB
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Build web app & sync Android assets
+        run: |
+          npm run build
+          npx cap sync android
+
+      - name: Decode release keystore (optional)
+        if: ${{ env.KEYSTORE_BASE64 != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "${{ runner.temp }}/release.jks"
+          echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release.jks" >> "$GITHUB_ENV"
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x android/gradlew
+
+      - name: Build installable APK & Play Store AAB
+        working-directory: android
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleDebug
+          ./gradlew bundleRelease
+          if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
+            ./gradlew assembleRelease
+          fi
+
+      - name: Prepare output files
+        run: |
+          mkdir -p artifacts
+          if [ -f android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp android/app/build/outputs/apk/release/app-release.apk artifacts/GUILGAL-TABERNACLE-telephone.apk
+          else
+            cp android/app/build/outputs/apk/debug/app-debug.apk artifacts/GUILGAL-TABERNACLE-telephone.apk
+          fi
+          cp android/app/build/outputs/bundle/release/app-release.aab artifacts/GUILGAL-TABERNACLE-playstore.aab
+
+      - name: Upload APK & AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GUILGAL-TABERNACLE-Android
+          path: artifacts/
+          retention-days: 30

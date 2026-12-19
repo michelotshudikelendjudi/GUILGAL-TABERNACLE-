@@ -1,0 +1,6 @@
+{
+  "name": "GUILGAL TABERNACLE",
+  "description": "Application chrétienne comprenant la Sainte Bible (Ancien et Nouveau Testament), les recueils de cantiques (Hosanna, Crois Seulement, Chants & Cantiques), les brochures, favoris, recherche globale et historique.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
