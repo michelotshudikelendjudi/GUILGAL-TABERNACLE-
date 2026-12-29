@@ -71,6 +71,7 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
   const [copied, setCopied] = useState(false);
   const [readMarks, setReadMarks] = useState<ReadMarksState>(() => getReadMarks());
   const [visibleLimit, setVisibleLimit] = useState<number>(100);
+  const [selectedParagraphNum, setSelectedParagraphNum] = useState<number | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -92,6 +93,7 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
   }, [selectedCatalogTarget]);
 
   useEffect(() => {
+    setSelectedParagraphNum(null);
     if (activeBrochure) {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       const subtitle = `${activeBrochure.author}${activeBrochure.date ? ` · ${activeBrochure.date}` : ''}`;
@@ -229,7 +231,7 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
   const isPureDark = settings.theme === 'dark';
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div className="w-full max-w-6xl mx-auto px-1.5 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4">
       {activeBrochure ? (
         /* ================= BROCHURE READER ================= */
         <div className="space-y-4">
@@ -367,17 +369,19 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
             </div>
           </div>
 
-          {/* Centered Title Header & Paragraph Flow */}
+          {/* Centered Title Header & Edge-to-Edge Paragraph Flow */}
           <div
-            className={`px-5 py-7 sm:px-10 sm:py-10 rounded-2xl border space-y-6 ${
+            className={`-mx-1.5 sm:mx-0 border-y sm:border rounded-none sm:rounded-2xl overflow-hidden ${
               isLight
-                ? 'bg-[#FFFDF8] border-amber-300 text-slate-900 shadow-sm'
+                ? 'bg-[#FFFDF8] border-slate-200 text-slate-950 shadow-sm'
                 : isPureDark
                   ? 'bg-[#09090B] border-zinc-800 text-zinc-100'
-                  : 'bg-[#0E080B] border-[#D4AF37]/30 text-[#F4ECE0]'
+                  : 'bg-[#0E080B] border-[#D4AF37]/25 text-[#F4ECE0]'
             }`}
           >
-            <div className="text-center pb-5 border-b border-[#D4AF37]/20 space-y-2.5">
+            <div className={`text-center px-3 sm:px-10 pt-6 pb-5 border-b space-y-2 ${
+              isLight ? 'border-slate-200' : isPureDark ? 'border-zinc-800' : 'border-[#D4AF37]/20'
+            }`}>
               <h1
                 className={`text-lg sm:text-2xl font-serif italic uppercase tracking-wider leading-snug ${
                   isLight ? 'text-amber-950' : 'text-[#FFE89C]'
@@ -405,7 +409,9 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className={`divide-y ${
+              isLight ? 'divide-slate-200' : isPureDark ? 'divide-zinc-800/80' : 'divide-[#D4AF37]/15'
+            }`}>
               {activeBrochure.paragraphs
                 .map((p, idx) => ({ p, num: idx + 1 }))
                 .filter(
@@ -414,6 +420,7 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
                     item.p.toLowerCase().includes(inBrochureSearch.trim().toLowerCase())
                 )
                 .map(({ p, num }) => {
+                  const isSelected = selectedParagraphNum === num;
                   const isParaUnderlined =
                     isBrochureCompleted ||
                     readMarks.brochureParagraphs.includes(
@@ -423,16 +430,30 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
                   return (
                     <div
                       key={num}
-                      className={`group flex items-start justify-between gap-2 rounded-xl px-2 py-1.5 -mx-2 transition-colors ${
-                        isParaUnderlined
+                      onClick={() => {
+                        if (window.getSelection()?.toString()) return;
+                        setSelectedParagraphNum((prev) => (prev === num ? null : num));
+                      }}
+                      className={`px-3 sm:px-10 py-3.5 sm:py-4 transition-colors cursor-pointer ${
+                        isSelected
                           ? isLight
-                            ? 'bg-amber-100/70'
-                            : 'bg-[#21161C]'
-                          : ''
+                            ? 'bg-amber-50/90'
+                            : isPureDark
+                            ? 'bg-zinc-900'
+                            : 'bg-[#21151D]'
+                          : isParaUnderlined
+                          ? isLight
+                            ? 'bg-amber-100/50'
+                            : 'bg-[#1D1518]'
+                          : isLight
+                          ? 'hover:bg-slate-50'
+                          : isPureDark
+                          ? 'hover:bg-zinc-900/60'
+                          : 'hover:bg-[#170F14]'
                       }`}
                     >
                       <p
-                        className={`flex-1 select-text ${readerTextClasses} ${
+                        className={`w-full flow-root select-text ${readerTextClasses} ${
                           isParaUnderlined
                             ? isLight
                               ? 'underline decoration-amber-600 decoration-2 underline-offset-4'
@@ -440,68 +461,54 @@ export const BrochuresView: React.FC<BrochuresViewProps> = ({
                             : ''
                         }`}
                       >
-                        {num === 1 ? (
-                          <button
-                            type="button"
-                            onClick={() => handleToggleParagraphUnderline(num)}
-                            title={
+                        {settings.showVerseNumbers && (
+                          <span
+                            className={`float-right ml-2.5 mt-0.5 text-xs sm:text-sm font-sans font-medium tabular-nums select-none ${
                               isParaUnderlined
-                                ? 'Retirer le soulignement (Déjà lu)'
-                                : 'Souligner ce paragraphe (Déjà lu)'
-                            }
-                            className={`inline-flex items-center align-middle mr-2.5 -mt-1 rounded p-0.5 transition-colors ${
-                              isParaUnderlined
-                                ? 'bg-[#D4AF37] text-black'
+                                ? isLight
+                                  ? 'text-amber-700 font-bold'
+                                  : 'text-[#F3C649] font-bold'
                                 : isLight
-                                ? 'text-amber-800 hover:bg-amber-200/70'
-                                : 'text-[#FFE89C] hover:bg-[#D4AF37]/20'
+                                ? 'text-slate-400'
+                                : 'text-[#A69B8D]/70'
                             }`}
                           >
-                            <EagleEmblem className="w-5 h-5" />
-                          </button>
-                        ) : (
-                          settings.showVerseNumbers && (
-                            <button
-                              type="button"
-                              onClick={() => handleToggleParagraphUnderline(num)}
-                              title={
-                                isParaUnderlined
-                                  ? 'Retirer le soulignement (Déjà lu)'
-                                  : 'Souligner ce paragraphe (Déjà lu)'
-                              }
-                              className={`inline-block mr-2.5 font-serif text-[0.88em] tabular-nums rounded px-1.5 py-0.5 transition-colors ${
-                                isParaUnderlined
-                                  ? 'bg-[#D4AF37] text-black font-bold'
-                                  : isLight
-                                  ? 'text-amber-700/80 hover:bg-amber-200/70'
-                                  : 'text-[#A69B8D] hover:bg-[#D4AF37]/20 hover:text-white'
-                              }`}
-                            >
-                              {num}
-                            </button>
-                          )
+                            {num}
+                          </span>
+                        )}
+                        {num === 1 && (
+                          <EagleEmblem
+                            className={`inline-block w-5 h-5 mr-2 -mt-1 align-middle ${
+                              isLight ? 'text-amber-800' : 'text-[#FFE89C]'
+                            }`}
+                          />
                         )}
                         <span>{p}</span>
                       </p>
 
-                      <button
-                        type="button"
-                        onClick={() => handleToggleParagraphUnderline(num)}
-                        title={
-                          isParaUnderlined
-                            ? 'Déjà lu (retirer le soulignement)'
-                            : 'Souligner ce paragraphe pour marquer déjà lu'
-                        }
-                        className={`p-1.5 rounded-lg shrink-0 mt-0.5 transition-all ${
-                          isParaUnderlined
-                            ? 'bg-[#D4AF37] text-black shadow-sm opacity-100'
-                            : isLight
-                            ? 'text-amber-700/60 hover:bg-amber-200/70 hover:text-amber-950 opacity-75 sm:opacity-45 group-hover:opacity-100'
-                            : 'text-amber-300/60 hover:bg-[#D4AF37]/20 hover:text-white opacity-75 sm:opacity-45 group-hover:opacity-100'
-                        }`}
-                      >
-                        <Underline className="w-3.5 h-3.5" />
-                      </button>
+                      {isSelected && (
+                        <div
+                          onClick={(e) => e.stopPropagation()}
+                          className={`mt-2.5 pt-2 border-t flex items-center justify-end gap-2 ${
+                            isLight ? 'border-amber-200' : isPureDark ? 'border-zinc-800' : 'border-[#D4AF37]/20'
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => handleToggleParagraphUnderline(num)}
+                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                              isParaUnderlined
+                                ? 'bg-[#D4AF37] text-black shadow-sm'
+                                : isLight
+                                ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                                : 'bg-[#291B24] text-amber-200 hover:bg-[#D4AF37]/20'
+                            }`}
+                          >
+                            <Underline className="w-3.5 h-3.5" />
+                            <span>{isParaUnderlined ? 'Paragraphe lu' : 'Souligner (Lu)'}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   );
                 })}

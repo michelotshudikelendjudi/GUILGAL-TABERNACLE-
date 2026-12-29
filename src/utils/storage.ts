@@ -24,16 +24,18 @@ export const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 'base',
   fontFamily: 'serif',
   lineSpacing: 'normal',
-  textAlign: 'left',
+  textAlign: 'justify',
   showVerseNumbers: true,
   autoSaveReadingState: true
 };
+
+const TEXT_ALIGN_MIGRATION_KEY = 'guilgal_text_align_justify_v1';
 
 const VALID_THEMES = new Set<ThemeMode>(['dark-gold', 'dark', 'light']);
 const VALID_FONT_SIZES = new Set<FontSize>(['xs', 'sm', 'base', 'lg', 'xl', '2xl']);
 const VALID_FONT_FAMILIES = new Set<FontFamily>(['serif', 'sans', 'cinzel', 'times', 'mono']);
 const VALID_LINE_SPACINGS = new Set<LineSpacing>(['compact', 'normal', 'relaxed']);
-const VALID_TEXT_ALIGNS = new Set<TextAlign>(['left', 'justify']);
+const VALID_TEXT_ALIGNS = new Set<TextAlign>(['left', 'center', 'justify']);
 
 const EMPTY_READ_MARKS: ReadMarksState = {
   verses: [],
@@ -215,7 +217,14 @@ export function getAppSettings(): AppSettings {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && typeof parsed === 'object') {
-        return {
+        const shouldMigrateToJustify = !localStorage.getItem(TEXT_ALIGN_MIGRATION_KEY);
+        const resolvedAlign: TextAlign = shouldMigrateToJustify
+          ? 'justify'
+          : VALID_TEXT_ALIGNS.has(parsed.textAlign)
+          ? parsed.textAlign
+          : DEFAULT_SETTINGS.textAlign;
+
+        const next: AppSettings = {
           theme: VALID_THEMES.has(parsed.theme) ? parsed.theme : DEFAULT_SETTINGS.theme,
           fontSize: VALID_FONT_SIZES.has(parsed.fontSize) ? parsed.fontSize : DEFAULT_SETTINGS.fontSize,
           fontFamily: VALID_FONT_FAMILIES.has(parsed.fontFamily)
@@ -224,9 +233,7 @@ export function getAppSettings(): AppSettings {
           lineSpacing: VALID_LINE_SPACINGS.has(parsed.lineSpacing)
             ? parsed.lineSpacing
             : DEFAULT_SETTINGS.lineSpacing,
-          textAlign: VALID_TEXT_ALIGNS.has(parsed.textAlign)
-            ? parsed.textAlign
-            : DEFAULT_SETTINGS.textAlign,
+          textAlign: resolvedAlign,
           showVerseNumbers:
             typeof parsed.showVerseNumbers === 'boolean'
               ? parsed.showVerseNumbers
@@ -236,8 +243,16 @@ export function getAppSettings(): AppSettings {
               ? parsed.autoSaveReadingState
               : DEFAULT_SETTINGS.autoSaveReadingState
         };
+
+        if (shouldMigrateToJustify) {
+          localStorage.setItem(TEXT_ALIGN_MIGRATION_KEY, '1');
+          localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(next));
+        }
+
+        return next;
       }
     }
+    localStorage.setItem(TEXT_ALIGN_MIGRATION_KEY, '1');
   } catch {
     // Fallback below
   }

@@ -101,7 +101,12 @@ export function getReaderTextSizeClass(
 }
 
 export function getReaderParagraphClasses(settings: AppSettings, scaleUp = false): string {
-  const alignClass = settings.textAlign === 'justify' ? 'text-justify' : 'text-left';
+  const alignClass =
+    settings.textAlign === 'justify'
+      ? 'text-justify'
+      : settings.textAlign === 'left'
+      ? 'text-left'
+      : 'text-center';
   return `${getFontFamilyClass(settings.fontFamily)} ${getReaderTextSizeClass(
     settings.fontSize,
     settings.lineSpacing,

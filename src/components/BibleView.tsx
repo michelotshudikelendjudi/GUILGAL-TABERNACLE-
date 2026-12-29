@@ -80,6 +80,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const [favMap, setFavMap] = useState<Record<number, boolean>>({});
   const [readMarks, setReadMarks] = useState<ReadMarksState>(() => getReadMarks());
   const [copiedVerseNum, setCopiedVerseNum] = useState<number | null>(null);
+  const [selectedVerseNum, setSelectedVerseNum] = useState<number | null>(null);
   const readerTopRef = useRef<HTMLDivElement>(null);
 
   // React to external navigation (from Home, Search, Favorites, History)
@@ -101,6 +102,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
 
     async function fetchChapter() {
       if (!selectedBook || !selectedChapter) return;
+      setSelectedVerseNum(null);
       setLoadingVerses(true);
       setLoadError('');
 
@@ -337,7 +339,7 @@ export const BibleView: React.FC<BibleViewProps> = ({
   const isLight = settings.theme === 'light';
 
   return (
-    <div ref={readerTopRef} className="max-w-5xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div ref={readerTopRef} className="w-full max-w-6xl mx-auto px-1.5 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4">
       {/* Top Banner & Quick Controls */}
       <div className="bg-gradient-to-r from-[#241720] via-[#1C121A] to-[#241720] p-4 rounded-2xl border border-[#D4AF37]/30 shadow-lg text-white flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="flex items-center space-x-3">
@@ -696,18 +698,19 @@ export const BibleView: React.FC<BibleViewProps> = ({
             )}
           </div>
 
-          {/* Verses Reading List */}
+          {/* Verses Reading List — Edge-to-edge flat divider layout */}
           {!loadingVerses && !loadError && (
             <div
-              className={`space-y-3 p-4 sm:p-5 rounded-2xl border ${
+              className={`-mx-1.5 sm:mx-0 border-y sm:border rounded-none sm:rounded-2xl divide-y ${
                 isLight
-                  ? 'bg-white border-amber-300 text-slate-900 shadow-sm'
-                  : 'bg-[#130B10] border-[#D4AF37]/30 text-amber-100'
+                  ? 'bg-white border-slate-200 divide-slate-200 text-slate-900 shadow-sm'
+                  : 'bg-[#120B0F] border-[#D4AF37]/25 divide-[#D4AF37]/15 text-amber-50'
               }`}
             >
               {verses.map((v) => {
                 const isFav = favMap[v.verse];
                 const isHighlighted = highlightedVerse === v.verse;
+                const isSelected = selectedVerseNum === v.verse;
                 const isUnderlined = readMarks.verses.includes(
                   verseMarkKey(selectedBook.id, selectedChapter, v.verse)
                 );
@@ -716,97 +719,117 @@ export const BibleView: React.FC<BibleViewProps> = ({
                   <div
                     key={v.verse}
                     id={`verse_${v.verse}`}
-                    className={`p-3.5 rounded-xl transition-all border group ${
+                    onClick={() => {
+                      if (window.getSelection()?.toString()) return;
+                      setSelectedVerseNum((prev) => (prev === v.verse ? null : v.verse));
+                    }}
+                    className={`px-3 sm:px-6 py-3 sm:py-3.5 transition-colors cursor-pointer ${
                       isHighlighted
                         ? isLight
-                          ? 'bg-amber-100 border-amber-500 ring-1 ring-amber-500'
-                          : 'bg-[#35222E] border-[#F3C649] ring-1 ring-[#F3C649]'
+                          ? 'bg-amber-100/90'
+                          : 'bg-[#2E1E28]'
+                        : isSelected
+                        ? isLight
+                          ? 'bg-amber-50/90'
+                          : 'bg-[#21151D]'
                         : isUnderlined
                         ? isLight
-                          ? 'bg-amber-50/90 border-amber-400/70'
-                          : 'bg-[#261B16] border-[#D4AF37]/50'
-                        : isFav
-                        ? isLight
-                          ? 'bg-amber-50 border-amber-400'
-                          : 'bg-[#291B24] border-[#D4AF37]/60'
+                          ? 'bg-amber-50/60'
+                          : 'bg-[#1C1414]'
                         : isLight
-                        ? 'bg-amber-50/40 border-transparent hover:border-amber-300'
-                        : 'bg-[#1A1118]/80 border-transparent hover:border-[#D4AF37]/30 hover:bg-[#20151E]'
+                        ? 'hover:bg-slate-50'
+                        : 'hover:bg-[#191016]'
                     }`}
                   >
-                    <div className="flex items-start justify-between gap-3">
+                    <p
+                      className={`w-full flow-root select-text ${readerTextClasses} ${
+                        isUnderlined
+                          ? isLight
+                            ? 'underline decoration-amber-600 decoration-2 underline-offset-4 text-slate-900'
+                            : 'underline decoration-[#D4AF37] decoration-2 underline-offset-4 text-[#FFE89C]'
+                          : isLight
+                          ? 'text-slate-950'
+                          : 'text-amber-50/95'
+                      }`}
+                    >
                       {settings.showVerseNumbers && (
-                        <button
-                          onClick={() => handleToggleVerseUnderline(v.verse)}
-                          title={isUnderlined ? 'Retirer le soulignement (Déjà lu)' : 'Souligner (Déjà lu)'}
-                          className={`w-7 h-7 rounded-lg border text-xs font-bold font-mono tabular-nums flex items-center justify-center shrink-0 mt-0.5 transition-colors ${
+                        <span
+                          className={`float-right ml-2.5 mt-0.5 text-xs sm:text-sm font-sans font-medium tabular-nums select-none ${
                             isUnderlined
-                              ? 'bg-[#D4AF37] border-[#D4AF37] text-black shadow-sm'
+                              ? isLight
+                                ? 'text-amber-700 font-bold'
+                                : 'text-[#F3C649] font-bold'
+                              : isFav
+                              ? isLight
+                                ? 'text-amber-600 font-bold'
+                                : 'text-[#D4AF37] font-bold'
                               : isLight
-                              ? 'bg-amber-100 border-amber-300 text-amber-900 hover:bg-amber-200'
-                              : 'bg-[#2D1E28] border-[#D4AF37]/30 text-[#F3C649] hover:border-[#D4AF37]'
+                              ? 'text-slate-400'
+                              : 'text-amber-200/45'
                           }`}
                         >
                           {v.verse}
-                        </button>
+                        </span>
                       )}
+                      {v.text}
+                    </p>
 
-                      <p
-                        className={`flex-1 select-text ${readerTextClasses} ${
-                          isUnderlined
-                            ? isLight
-                              ? 'underline decoration-amber-600 decoration-2 underline-offset-4 text-slate-900'
-                              : 'underline decoration-[#D4AF37] decoration-2 underline-offset-4 text-[#FFE89C]'
-                            : isLight
-                            ? 'text-slate-900'
-                            : 'text-amber-100/95'
+                    {isSelected && (
+                      <div
+                        onClick={(e) => e.stopPropagation()}
+                        className={`mt-2.5 pt-2 border-t flex flex-wrap items-center justify-end gap-1.5 ${
+                          isLight ? 'border-amber-200' : 'border-[#D4AF37]/20'
                         }`}
                       >
-                        {v.text}
-                      </p>
-
-                      <div className="flex items-center space-x-1 shrink-0 opacity-90 sm:opacity-80 group-hover:opacity-100 transition-opacity">
                         <button
                           onClick={() => handleToggleVerseUnderline(v.verse)}
-                          className={`p-2 rounded-lg transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                             isUnderlined
-                              ? 'bg-[#D4AF37] text-black shadow'
+                              ? 'bg-[#D4AF37] text-black shadow-sm'
                               : isLight
-                              ? 'text-amber-700 hover:bg-amber-100'
-                              : 'text-amber-300 hover:bg-[#D4AF37]/20 hover:text-white'
+                              ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                              : 'bg-[#291B24] text-amber-200 hover:bg-[#D4AF37]/20'
                           }`}
                           title={isUnderlined ? 'Déjà lu (retirer soulignement)' : 'Souligner comme déjà lu'}
                         >
-                          <Underline className="w-4 h-4" />
+                          <Underline className="w-3.5 h-3.5" />
+                          <span>{isUnderlined ? 'Lu' : 'Souligner'}</span>
                         </button>
 
                         <button
                           onClick={() => handleToggleFavorite(v)}
-                          className={`p-2 rounded-lg transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                             isFav
-                              ? 'bg-[#D4AF37] text-black shadow'
+                              ? 'bg-[#D4AF37] text-black shadow-sm'
                               : isLight
-                              ? 'text-amber-700 hover:bg-amber-100'
-                              : 'text-amber-300 hover:bg-[#D4AF37]/20 hover:text-white'
+                              ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                              : 'bg-[#291B24] text-amber-200 hover:bg-[#D4AF37]/20'
                           }`}
                           title={isFav ? 'Retirer des favoris' : 'Ajouter aux favoris'}
                         >
-                          <Star className={`w-4 h-4 ${isFav ? 'fill-black' : ''}`} />
+                          <Star className={`w-3.5 h-3.5 ${isFav ? 'fill-black' : ''}`} />
+                          <span>{isFav ? 'Favori' : 'Favoris'}</span>
                         </button>
 
                         <button
                           onClick={() => handleCopyVerse(v)}
-                          className={`p-2 rounded-lg transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                             isLight
-                              ? 'text-amber-700 hover:bg-amber-100'
-                              : 'text-amber-300 hover:bg-[#D4AF37]/20 hover:text-white'
+                              ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                              : 'bg-[#291B24] text-amber-200 hover:bg-[#D4AF37]/20'
                           }`}
                           title="Copier le verset"
                         >
                           {copiedVerseNum === v.verse ? (
-                            <Check className="w-4 h-4 text-emerald-500" />
+                            <>
+                              <Check className="w-3.5 h-3.5 text-emerald-500" />
+                              <span>Copié</span>
+                            </>
                           ) : (
-                            <Copy className="w-4 h-4" />
+                            <>
+                              <Copy className="w-3.5 h-3.5" />
+                              <span>Copier</span>
+                            </>
                           )}
                         </button>
 
@@ -820,17 +843,18 @@ export const BibleView: React.FC<BibleViewProps> = ({
                               type: 'verse'
                             })
                           }
-                          className={`p-2 rounded-lg transition-all ${
+                          className={`flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                             isLight
-                              ? 'text-amber-700 hover:bg-amber-100'
-                              : 'text-amber-300 hover:bg-[#D4AF37]/20 hover:text-white'
+                              ? 'bg-amber-100 text-amber-900 hover:bg-amber-200'
+                              : 'bg-[#291B24] text-amber-200 hover:bg-[#D4AF37]/20'
                           }`}
                           title="Partager"
                         >
-                          <Share2 className="w-4 h-4" />
+                          <Share2 className="w-3.5 h-3.5" />
+                          <span>Partager</span>
                         </button>
                       </div>
-                    </div>
+                    )}
                   </div>
                 );
               })}

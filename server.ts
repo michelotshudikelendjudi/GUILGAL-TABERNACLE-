@@ -672,7 +672,7 @@ async function startServer() {
   const VALID_FONT_SIZES = new Set(['xs', 'sm', 'base', 'lg', 'xl', '2xl']);
   const VALID_FONT_FAMILIES = new Set(['serif', 'sans', 'cinzel', 'times', 'mono']);
   const VALID_LINE_SPACINGS = new Set(['compact', 'normal', 'relaxed']);
-  const VALID_TEXT_ALIGNS = new Set(['left', 'justify']);
+  const VALID_TEXT_ALIGNS = new Set(['left', 'center', 'justify']);
 
   app.get('/api/user/data', requireAuth, async (req: AuthRequest, res) => {
     try {

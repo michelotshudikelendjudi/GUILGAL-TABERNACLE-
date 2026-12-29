@@ -107,6 +107,27 @@ export async function loadBrochuresYearData(year: string): Promise<Record<string
   }
 }
 
+const BROCHURES_DATA_REVISION = '2026-12-28-v2';
+const BROCHURES_REV_STORAGE_KEY = 'guilgal_brochures_data_revision';
+
+function hasCurrentBrochureRevision(): boolean {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(BROCHURES_REV_STORAGE_KEY) === BROCHURES_DATA_REVISION;
+  } catch {
+    return false;
+  }
+}
+
+function markCurrentBrochureRevision(): void {
+  try {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(BROCHURES_REV_STORAGE_KEY, BROCHURES_DATA_REVISION);
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export async function preloadAllBrochuresDatabase(): Promise<void> {
   if (preloadPromise) return preloadPromise;
 
@@ -115,14 +136,15 @@ export async function preloadAllBrochuresDatabase(): Promise<void> {
       const catalog = await loadBrochuresCatalog();
       if (catalog.length === 0) return;
 
-      const existing = await idbGetAll<Brochure>(STORES.BROCHURES);
+      const forceRefresh = !hasCurrentBrochureRevision();
+      const existing = forceRefresh ? [] : await idbGetAll<Brochure>(STORES.BROCHURES);
       const existingIds = new Set(
         existing
           .filter((b) => b && Array.isArray(b.paragraphs) && b.paragraphs.length > 0)
           .map((b) => b.id)
       );
 
-      if (existingIds.size >= catalog.length) return;
+      if (!forceRefresh && existingIds.size >= catalog.length) return;
 
       const missingByYear = new Map<string, BrochureCatalogItem[]>();
       for (const item of catalog) {
@@ -147,6 +169,8 @@ export async function preloadAllBrochuresDatabase(): Promise<void> {
           await idbPutMany(STORES.BROCHURES, toSave);
         }
       }
+
+      markCurrentBrochureRevision();
     } catch {
       preloadPromise = null;
     }
@@ -176,10 +200,12 @@ export async function loadAllBrochures(): Promise<Brochure[]> {
 }
 
 export async function fetchAndCacheCatalogBrochure(item: BrochureCatalogItem): Promise<Brochure> {
-  // 1. Check local IndexedDB first
-  const cachedById = await idbGet<Brochure>(STORES.BROCHURES, item.id);
-  if (cachedById && Array.isArray(cachedById.paragraphs) && cachedById.paragraphs.length > 0) {
-    return cachedById;
+  // 1. Check local IndexedDB first when on current data revision
+  if (hasCurrentBrochureRevision()) {
+    const cachedById = await idbGet<Brochure>(STORES.BROCHURES, item.id);
+    if (cachedById && Array.isArray(cachedById.paragraphs) && cachedById.paragraphs.length > 0) {
+      return cachedById;
+    }
   }
 
   // 2. Load from internal static yearly database (works with zero internet connection)

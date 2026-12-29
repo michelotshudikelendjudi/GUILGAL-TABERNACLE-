@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guilgal-tabernacle-v7';
+const CACHE_NAME = 'guilgal-tabernacle-v8';
 
 const BROCHURE_YEARS = [
   '1947', '1948', '1949', '1950', '1951', '1952', '1953',

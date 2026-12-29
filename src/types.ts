@@ -144,7 +144,7 @@ export type FontFamily = 'serif' | 'sans' | 'cinzel' | 'times' | 'mono';
 
 export type LineSpacing = 'compact' | 'normal' | 'relaxed';
 
-export type TextAlign = 'left' | 'justify';
+export type TextAlign = 'left' | 'center' | 'justify';
 
 export interface AppSettings {
   theme: ThemeMode;

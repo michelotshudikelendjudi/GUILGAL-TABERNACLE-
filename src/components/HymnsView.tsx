@@ -187,7 +187,7 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
   const isLight = settings.theme === 'light' && !projectionMode;
 
   return (
-    <div className="max-w-5xl mx-auto px-3 sm:px-5 py-4 space-y-4">
+    <div className="w-full max-w-6xl mx-auto px-1.5 sm:px-5 py-3 sm:py-4 space-y-3 sm:space-y-4">
       {/* Top Banner & Songbook Switcher */}
       <div className="bg-gradient-to-r from-[#241720] via-[#1C121A] to-[#241720] p-4 rounded-2xl border border-[#D4AF37]/30 shadow-lg text-white space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -425,10 +425,10 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
 
           {/* Full Lyrics View — Respecting every couplet & chorus in exact order */}
           <div
-            className={`p-5 sm:p-8 rounded-2xl border space-y-5 max-w-4xl mx-auto select-text ${
+            className={`-mx-1.5 sm:mx-0 px-3 py-4 sm:p-8 rounded-none sm:rounded-2xl border-y sm:border space-y-4 sm:space-y-5 select-text ${
               isLight
-                ? 'bg-[#FFFDF8] border-amber-300 text-slate-900 shadow-sm'
-                : 'bg-[#120B0F] border-[#D4AF37]/30 text-amber-100'
+                ? 'bg-[#FFFDF8] border-slate-200 text-slate-900 shadow-sm'
+                : 'bg-[#120B0F] border-[#D4AF37]/25 text-amber-100'
             }`}
           >
             {selectedSong.sections && selectedSong.sections.length > 0 ? (
@@ -441,7 +441,7 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
                   return (
                     <div
                       key={idx}
-                      className={`p-4 sm:p-5 rounded-xl border space-y-2 transition-colors ${
+                      className={`px-3 py-3 sm:p-5 rounded-xl border space-y-2 transition-colors ${
                         isSecUnderlined
                           ? isLight
                             ? 'bg-amber-100/90 border-amber-500 ring-1 ring-amber-400'
@@ -509,7 +509,7 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
                 return (
                   <div
                     key={idx}
-                    className={`p-4 sm:p-5 rounded-xl border space-y-2 transition-colors ${
+                    className={`px-3 py-3 sm:p-5 rounded-xl border space-y-2 transition-colors ${
                       isSecUnderlined
                         ? isLight
                           ? 'bg-amber-100/70 border-amber-400'
@@ -566,7 +566,7 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
                     readMarks.hymnSections.includes(hymnSectionMarkKey(selectedSong.id, 0));
                   return (
                     <div
-                      className={`p-4 sm:p-5 rounded-xl border space-y-2 ${
+                      className={`px-3 py-3 sm:p-5 rounded-xl border space-y-2 ${
                         isChorusRead
                           ? isLight
                             ? 'bg-amber-100/90 border-amber-500'
@@ -623,7 +623,7 @@ export const HymnsView: React.FC<HymnsViewProps> = ({
                   return (
                     <div
                       key={idx}
-                      className={`p-4 rounded-xl border space-y-2 ${
+                      className={`px-3 py-3 sm:p-4 rounded-xl border space-y-2 ${
                         isVerseRead
                           ? isLight
                             ? 'bg-amber-100/70 border-amber-400'

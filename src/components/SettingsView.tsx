@@ -25,6 +25,7 @@ import {
   Minus,
   Plus,
   AlignLeft,
+  AlignCenter,
   AlignJustify,
   Underline,
   User,
@@ -335,10 +336,10 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
           {/* Text Alignment */}
           <div className="p-3.5 rounded-xl bg-[#120B0F] border border-[#D4AF37]/20 space-y-2">
             <span className="text-xs font-bold text-amber-100 block">Alignement des textes</span>
-            <div className="grid grid-cols-2 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5">
               <button
                 onClick={() => handleTextAlignChange('left')}
-                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition-all ${
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1 transition-all ${
                   settings.textAlign === 'left'
                     ? 'bg-[#D4AF37] text-black'
                     : 'bg-[#1D131A] text-amber-200 hover:bg-[#2A1C25]'
@@ -348,8 +349,19 @@ export const SettingsView: React.FC<SettingsViewProps> = ({ settings, onUpdateSe
                 <span>À gauche</span>
               </button>
               <button
+                onClick={() => handleTextAlignChange('center')}
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1 transition-all ${
+                  settings.textAlign === 'center'
+                    ? 'bg-[#D4AF37] text-black'
+                    : 'bg-[#1D131A] text-amber-200 hover:bg-[#2A1C25]'
+                }`}
+              >
+                <AlignCenter className="w-3.5 h-3.5" />
+                <span>Centré</span>
+              </button>
+              <button
                 onClick={() => handleTextAlignChange('justify')}
-                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1.5 transition-all ${
+                className={`py-2 rounded-lg text-xs font-bold flex items-center justify-center space-x-1 transition-all ${
                   settings.textAlign === 'justify'
                     ? 'bg-[#D4AF37] text-black'
                     : 'bg-[#1D131A] text-amber-200 hover:bg-[#2A1C25]'
