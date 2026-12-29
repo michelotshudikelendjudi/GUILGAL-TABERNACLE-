@@ -138,7 +138,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ theme = 'dark-gold' }) => 
       <div className="bg-[#181016] p-5 sm:p-6 rounded-2xl border border-[#D4AF37]/30 space-y-4 shadow-lg">
         <div className="flex items-center space-x-2 text-sm font-bold font-serif text-[#FFE89C] pb-2 border-b border-[#D4AF37]/20">
           <BookOpen className="w-5 h-5 text-[#F3C649]" />
-          <span>Fondements Scripturaires du Logo</span>
+          <span>Fondements Scripturaires du Message</span>
         </div>
 
         <div className="space-y-3">
