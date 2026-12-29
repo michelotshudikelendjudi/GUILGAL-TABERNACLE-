@@ -142,7 +142,7 @@ function validateCatalogBrochureUrl(rawUrl: string): URL {
     parsed.hostname.toLowerCase() === 'branham.fr' &&
     /^\/sermons\/[0-9]{2}-[0-9]{4}[A-Za-z0-9]*(?:%20%2A)?$/.test(parsed.pathname);
 
-  if (CATALOG_ALLOWED_URLS.size > 0 && !isKnownCatalogUrl && !isOfficialBranhamFrSermon) {
+  if (!isKnownCatalogUrl && !isOfficialBranhamFrSermon) {
     throw new Error('URL absente du catalogue officiel');
   }
   return parsed;
@@ -642,6 +642,9 @@ async function startServer() {
         }
 
         const pdfBuffer = await readResponseWithLimit(response, MAX_PDF_BYTES);
+        if (pdfBuffer.length < 5 || pdfBuffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+          continue;
+        }
         const rawBase = path.basename(finalUrl.pathname).replace(/[^a-zA-Z0-9._-]/g, '_').replace(/^\.+/, '');
         const safeFileName = rawBase && rawBase.toLowerCase().endsWith('.pdf') ? rawBase : 'brochure.pdf';
 
@@ -674,6 +677,31 @@ async function startServer() {
   const VALID_LINE_SPACINGS = new Set(['compact', 'normal', 'relaxed']);
   const VALID_TEXT_ALIGNS = new Set(['left', 'center', 'justify']);
 
+  const HAS_CTRL_CHARS = /[\x00-\x1f\x7f]/;
+  const MIN_VALID_TIMESTAMP = 1_000_000_000_000;
+  const MAX_REFERENCE_DATA_BYTES = 64_000;
+
+  function sanitizeTimestamp(raw: unknown): number {
+    const now = Date.now();
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      const truncated = Math.trunc(raw);
+      if (truncated >= MIN_VALID_TIMESTAMP && truncated <= now + 86_400_000) {
+        return truncated;
+      }
+    }
+    return now;
+  }
+
+  function isValidReferenceData(value: unknown): boolean {
+    if (value === null || value === undefined) return true;
+    if (typeof value !== 'object' || Array.isArray(value)) return false;
+    try {
+      return JSON.stringify(value).length <= MAX_REFERENCE_DATA_BYTES;
+    } catch {
+      return false;
+    }
+  }
+
   app.get('/api/user/data', requireAuth, async (req: AuthRequest, res) => {
     try {
       const uid = req.user!.uid;
@@ -684,8 +712,7 @@ async function startServer() {
       res.json(snapshot);
     } catch (error: unknown) {
       console.error('Failed to fetch user data:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 
@@ -696,11 +723,15 @@ async function startServer() {
     const title = typeof body?.title === 'string' ? body.title.trim().slice(0, 300) : '';
     const subtitle = typeof body?.subtitle === 'string' ? body.subtitle.slice(0, 300) : '';
     const content = typeof body?.content === 'string' ? body.content.slice(0, 8000) : '';
-    const addedAt = typeof body?.addedAt === 'number' && Number.isFinite(body.addedAt)
-      ? Math.trunc(body.addedAt)
-      : Date.now();
+    const addedAt = sanitizeTimestamp(body?.addedAt);
 
-    if (!id || !title || !VALID_FAVORITE_TYPES.has(type)) {
+    if (
+      !id ||
+      HAS_CTRL_CHARS.test(id) ||
+      !title ||
+      !VALID_FAVORITE_TYPES.has(type) ||
+      !isValidReferenceData(body?.referenceData)
+    ) {
       res.status(400).json({ error: 'Données de favori invalides.' });
       return;
     }
@@ -723,15 +754,14 @@ async function startServer() {
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error('Failed to save favorite:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 
   app.delete('/api/user/favorites/:itemKey', requireAuth, async (req: AuthRequest, res) => {
     const itemKey = typeof req.params.itemKey === 'string' ? req.params.itemKey.trim().slice(0, 200) : '';
-    if (!itemKey) {
-      res.status(400).json({ error: 'Identifiant manquant.' });
+    if (!itemKey || HAS_CTRL_CHARS.test(itemKey)) {
+      res.status(400).json({ error: 'Identifiant manquant ou invalide.' });
       return;
     }
 
@@ -745,8 +775,7 @@ async function startServer() {
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error('Failed to delete favorite:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 
@@ -754,9 +783,9 @@ async function startServer() {
     const body = req.body as Record<string, unknown> | undefined;
     const markType = typeof body?.markType === 'string' ? body.markType : '';
     const markKey = typeof body?.markKey === 'string' ? body.markKey.trim().slice(0, 200) : '';
-    const active = Boolean(body?.active);
+    const active = body?.active;
 
-    if (!markKey || !VALID_READ_MARK_TYPES.has(markType)) {
+    if (!markKey || HAS_CTRL_CHARS.test(markKey) || !VALID_READ_MARK_TYPES.has(markType) || typeof active !== 'boolean') {
       res.status(400).json({ error: 'Données de repère invalides.' });
       return;
     }
@@ -771,8 +800,7 @@ async function startServer() {
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error('Failed to update read mark:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 
@@ -782,12 +810,11 @@ async function startServer() {
     const bookName = typeof body?.bookName === 'string' ? body.bookName.trim().slice(0, 120) : '';
     const chapter = Number(body?.chapter);
     const verse = Number(body?.verse);
-    const timestamp = typeof body?.timestamp === 'number' && Number.isFinite(body.timestamp)
-      ? Math.trunc(body.timestamp)
-      : Date.now();
+    const timestamp = sanitizeTimestamp(body?.timestamp);
 
     if (
       !bookId ||
+      HAS_CTRL_CHARS.test(bookId) ||
       !bookName ||
       !Number.isInteger(chapter) || chapter < 1 || chapter > 200 ||
       !Number.isInteger(verse) || verse < 1 || verse > 200
@@ -806,8 +833,7 @@ async function startServer() {
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error('Failed to save reading position:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 
@@ -852,8 +878,7 @@ async function startServer() {
       res.json({ ok: true });
     } catch (error: unknown) {
       console.error('Failed to save settings:', error);
-      const message = error instanceof Error ? error.message : 'Erreur serveur.';
-      res.status(500).json({ error: message });
+      res.status(500).json({ error: 'Erreur serveur.' });
     }
   });
 

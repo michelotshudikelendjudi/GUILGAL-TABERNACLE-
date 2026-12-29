@@ -1,4 +1,4 @@
-const CACHE_NAME = 'guilgal-tabernacle-v9';
+const CACHE_NAME = 'guilgal-tabernacle-v10';
 
 const BROCHURE_YEARS = [
   '1947', '1948', '1949', '1950', '1951', '1952', '1953',
@@ -14,6 +14,7 @@ const ASSETS_TO_CACHE = [
   '/icon-192.png',
   '/icon-512.png',
   '/apple-touch-icon.png',
+  '/assets/aistudio/guilgal_tabernacle_filigrane_transparent_24f636e9.gif',
   '/data/bible_lsg1910.json',
   '/data/brochures_catalog.json',
   '/data/hymns_goshen.json',

@@ -48,7 +48,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     {
       id: 'brochures' as AppTab,
       title: 'Brochures & Sermons',
-      subtitle: '1 240 Brochures en français',
+      subtitle: '1 242 Brochures en français',
       desc: 'Classement chronologique complet et lecture intégrale.',
       icon: FileText
     },

@@ -85,7 +85,7 @@ export const userSettings = pgTable('user_settings', {
   fontSize: text('font_size').notNull().default('base'),
   fontFamily: text('font_family').notNull().default('serif'),
   lineSpacing: text('line_spacing').notNull().default('normal'),
-  textAlign: text('text_align').notNull().default('left'),
+  textAlign: text('text_align').notNull().default('justify'),
   showVerseNumbers: boolean('show_verse_numbers').notNull().default(true),
   autoSaveReadingState: boolean('auto_save_reading_state').notNull().default(true),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
