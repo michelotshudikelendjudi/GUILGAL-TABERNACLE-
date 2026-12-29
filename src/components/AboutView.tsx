@@ -29,7 +29,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ theme = 'dark-gold' }) => 
     email: 'michelotshudikelendjudi@gmail.com',
     phone: '+243 826 260 842',
     location: 'Lubumbashi, République Démocratique du Congo',
-    version: '1.1.0 (Bible LSG 1910 Complète · Cantiques · Brochures)'
+    version: '1.1.1 (Bible LSG 1910 Complète · Cantiques · 1 242 Brochures)'
   };
 
   const handleCopyContact = async (text: string, field: string) => {

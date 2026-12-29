@@ -93,7 +93,7 @@ jobs:
           name: GUILGAL TABERNACLE v${{ steps.version.outputs.name }}
           make_latest: "true"
           body: |
-            Application Android complète **GUILGAL TABERNACLE** (Bible Louis Segond 1910, 868 cantiques et 1 240 brochures intégrés, aucune permission Internet requise).
+            Application Android complète **GUILGAL TABERNACLE** (Bible Louis Segond 1910, 868 cantiques et 1 242 brochures intégrées, aucune permission Internet requise).
 
             - **Installation directe sur téléphone** : télécharger `GUILGAL-TABERNACLE-telephone.apk`
             - **Publication Play Store** : fichier `GUILGAL-TABERNACLE-playstore.aab`

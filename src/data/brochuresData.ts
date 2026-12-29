@@ -1,6 +1,7 @@
 import { Brochure, BrochureCatalogItem } from '../types';
 import { idbGet, idbGetAll, idbPutMany, STORES } from '../utils/offlineDb';
 import { normalizeText } from './bibleData';
+import { gunzipSync, strFromU8 } from 'fflate';
 
 export const DEFAULT_BROCHURES: Brochure[] = [
   {
@@ -73,6 +74,11 @@ export async function loadBrochuresCatalog(): Promise<BrochureCatalogItem[]> {
   }
 }
 
+function decodeGzipBytes(bytes: Uint8Array): string {
+  const decompressed = gunzipSync(bytes);
+  return strFromU8(decompressed);
+}
+
 async function parseMaybeGzipJson(res: Response): Promise<unknown> {
   const buf = await res.arrayBuffer();
   const bytes = new Uint8Array(buf);
@@ -80,34 +86,38 @@ async function parseMaybeGzipJson(res: Response): Promise<unknown> {
 
   if (isGzip) {
     if (typeof DecompressionStream !== 'undefined') {
-      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-      const text = await new Response(stream).text();
-      return JSON.parse(text);
+      try {
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        const text = await new Response(stream).text();
+        return JSON.parse(text);
+      } catch {
+        // Fall back to pure-JS fflate decompression on WebViews with partial/buggy DecompressionStream
+      }
     }
-    throw new Error('Decompression gzip non prise en charge sur ce navigateur.');
+    return JSON.parse(decodeGzipBytes(bytes));
   }
 
-  return JSON.parse(new TextDecoder('utf-8').decode(bytes));
+  return JSON.parse(strFromU8(bytes));
 }
 
 export async function loadBrochuresYearData(year: string): Promise<Record<string, string[]>> {
   const cached = yearDataCache.get(year);
   if (cached) return cached;
 
-  try {
-    const res = await fetch(`/data/brochures/${encodeURIComponent(year)}.json.gz`);
-    if (!res.ok) return {};
-    const data = await parseMaybeGzipJson(res);
-    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
-    const map = data as Record<string, string[]>;
-    yearDataCache.set(year, map);
-    return map;
-  } catch {
-    return {};
+  const res = await fetch(`/data/brochures/${encodeURIComponent(year)}.json.bin`);
+  if (!res.ok) {
+    throw new Error(`Base interne ${year} inaccessible (${res.status}).`);
   }
+  const data = await parseMaybeGzipJson(res);
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new Error(`Format invalide pour la base ${year}.`);
+  }
+  const map = data as Record<string, string[]>;
+  yearDataCache.set(year, map);
+  return map;
 }
 
-const BROCHURES_DATA_REVISION = '2026-12-28-v2';
+const BROCHURES_DATA_REVISION = '2026-12-28-v3';
 const BROCHURES_REV_STORAGE_KEY = 'guilgal_brochures_data_revision';
 
 function hasCurrentBrochureRevision(): boolean {
@@ -154,23 +164,34 @@ export async function preloadAllBrochuresDatabase(): Promise<void> {
         missingByYear.set(item.year, list);
       }
 
+      let allYearsLoaded = true;
       for (const [year, items] of missingByYear.entries()) {
-        const yearMap = await loadBrochuresYearData(year);
-        const toSave: Brochure[] = [];
+        try {
+          const yearMap = await loadBrochuresYearData(year);
+          const toSave: Brochure[] = [];
 
-        for (const item of items) {
-          const paras = yearMap[item.id];
-          if (Array.isArray(paras) && paras.length > 0) {
-            toSave.push(buildBrochureFromCatalog(item, paras));
+          for (const item of items) {
+            const paras = yearMap[item.id];
+            if (Array.isArray(paras) && paras.length > 0) {
+              toSave.push(buildBrochureFromCatalog(item, paras));
+            } else {
+              allYearsLoaded = false;
+            }
           }
-        }
 
-        if (toSave.length > 0) {
-          await idbPutMany(STORES.BROCHURES, toSave);
+          if (toSave.length > 0) {
+            await idbPutMany(STORES.BROCHURES, toSave);
+          }
+        } catch {
+          allYearsLoaded = false;
         }
       }
 
-      markCurrentBrochureRevision();
+      if (allYearsLoaded) {
+        markCurrentBrochureRevision();
+      } else {
+        preloadPromise = null;
+      }
     } catch {
       preloadPromise = null;
     }
@@ -209,12 +230,17 @@ export async function fetchAndCacheCatalogBrochure(item: BrochureCatalogItem): P
   }
 
   // 2. Load from internal static yearly database (works with zero internet connection)
-  const yearMap = await loadBrochuresYearData(item.year);
-  const localParagraphs = yearMap[item.id];
-  if (Array.isArray(localParagraphs) && localParagraphs.length > 0) {
-    const brochure = buildBrochureFromCatalog(item, localParagraphs);
-    idbPutMany(STORES.BROCHURES, [brochure]).catch(() => {});
-    return brochure;
+  let localLoadError = '';
+  try {
+    const yearMap = await loadBrochuresYearData(item.year);
+    const localParagraphs = yearMap[item.id];
+    if (Array.isArray(localParagraphs) && localParagraphs.length > 0) {
+      const brochure = buildBrochureFromCatalog(item, localParagraphs);
+      idbPutMany(STORES.BROCHURES, [brochure]).catch(() => {});
+      return brochure;
+    }
+  } catch (err: any) {
+    localLoadError = err?.message || 'Erreur lors de la lecture de la base interne.';
   }
 
   // 3. Fallback to server extraction only on web if unavailable in local bundle
@@ -222,7 +248,7 @@ export async function fetchAndCacheCatalogBrochure(item: BrochureCatalogItem): P
     typeof window !== 'undefined' &&
     Boolean((window as any).Capacitor?.isNativePlatform?.());
   if (isNative) {
-    throw new Error('Brochure introuvable dans la base interne.');
+    throw new Error(localLoadError || 'Brochure introuvable dans la base interne.');
   }
 
   const params = new URLSearchParams({
